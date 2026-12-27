@@ -1,5 +1,7 @@
 import psycopg2
-
+import os
+from dotenv import load_dotenv
+load_dotenv()
 class DatabaseUtil:
     def __init__(self,db_config):
         self.db_config=db_config
@@ -13,12 +15,12 @@ class DatabaseUtil:
             connection=self.connection
             cursor=connection.cursor()
             schema_info_context=f"DatabaseSchema: {schema_name}\n"
-            cursor.execute("select table_name from information_schema.tables where table_schema=%s;",(schema_name))
+            cursor.execute("select table_name from information_schema.tables where table_schema=%s;",(schema_name,))
             tables_list=cursor.fetchall()
             for table in tables_list:
                 table_name=table[0]
                 schema_info_context=f"{schema_info_context}\nTable: {table_name}\n"
-                cursor.execute("select column_name,data_type from information_schema.column where table_name=%s;",(table_name))
+                cursor.execute("select column_name,data_type from information_schema.columns where table_name=%s;",(table_name,))
                 columns_list=cursor.fetchall()
                 for column in columns_list:
                     c_name=column[0]
@@ -37,3 +39,15 @@ class DatabaseUtil:
             if connection:
                 connection.close()
         return schema_info_context
+
+DB_CONFIG = {
+    "host": os.environ['DB_HOST'],
+    "port": int(os.environ['DB_PORT']),
+    "database": os.environ['DB_NAME'],
+    "user": os.environ['DB_USER'],
+    "password": os.environ['DB_PASSWORD'],
+}
+obj=DatabaseUtil(DB_CONFIG)
+result=obj.schema_details('public')
+with open("test_schema.txt","w") as f:
+    f.write(result)
