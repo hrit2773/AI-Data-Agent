@@ -39,6 +39,21 @@ class DatabaseUtil:
             if connection:
                 connection.close()
         return schema_info_context
+    def execute_query(self,query):
+        try:
+            connection=self.connection
+            cursor=connection.cursor()
+            cursor.execute(query)
+            result=cursor.fetchall()
+            return str(result)
+        except Exception as e:
+            print(f"Error executing query: {e}")
+            return None
+        finally:
+            if cursor:
+                cursor.close()
+            if connection:
+                connection.close()
 
 DB_CONFIG = {
     "host": os.environ['DB_HOST'],
