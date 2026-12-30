@@ -16,8 +16,8 @@ def curate_question(state: AgentSchema) -> AgentSchema:
     user_question=state.user_question
     llm=get_llm("low")
     response=llm.invoke(f"Curate the following question: {user_question}")
-    state.curated_ques=response
-    state.messages+=([HumanMessage(content=response)])
+    state.curated_ques=response.content
+    state.messages+=([HumanMessage(content=response.content)])
     return state
 
 def generate_sql(state: AgentSchema) -> AgentSchema:
@@ -96,17 +96,15 @@ sql_agent_graph.add_node(respond_final_answer,name="respond_final_answer")
 
 def is_safe_sql_edge(state: AgentSchema) -> str:
     is_safe=state.is_safe
-    if is_safe.lower()=="yes":
-        return "execute_sql"
-    else:
-        return "cancelled_sql"
+    return is_safe.lower()
 
 sql_agent_graph.add_edge(START,"curate_question")
 sql_agent_graph.add_edge("curate_question","generate_sql")
 sql_agent_graph.add_edge("generate_sql","is_safe_sql")
-sql_agent_graph.add_conditional_edges("is_safe_sql",is_safe_sql_edge)
-sql_agent_graph.add_edge("is_safe_sql","execute_sql")
-sql_agent_graph.add_edge("is_safe_sql","cancelled_sql")
+sql_agent_graph.add_conditional_edges("is_safe_sql",is_safe_sql_edge,{
+    "yes":"execute_sql",
+    "no":"cancelled_sql"
+})
 
 sql_agent_graph.add_edge("execute_sql","respond_final_answer")
 sql_agent_graph.add_edge("cancelled_sql",END)
@@ -119,4 +117,20 @@ if __name__=="__main__":
     img=Image(sql_analyst_agent.get_graph().draw_mermaid_png())
     with open("sql_analyst_graph.png","wb") as f:
         f.write(img.data)
+
+
+    input_schema: AgentSchema={
+        "messages":[],
+        "user_question":"What are the different types of payment methods we have in the database",
+        "curated_question":"",
+        "schema_info":"",
+        "is_safe":"No",
+        "generated_sql_query":"",
+        "comments":"",
+        "sql_query_generated_result":"",
+        "final_answer":""
+    }
+
+    sql_analyst_response=sql_analyst_agent.invoke(input_schema)
+    print(sql_analyst_response)
 
