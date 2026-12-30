@@ -2,7 +2,7 @@ import os
 from dotenv import load_dotenv
 
 from ..prompts.sql_final_answer_prompt import FINAL_ANSWER_PROMPT
-from ..models.schema import AgentSchema, JudgeSchema
+from ..models.schema import SQLAgentSchema, JudgeSchema
 from ..utils.llm_choice import get_llm
 from langchain.messages import HumanMessage,AIMessage
 from ..utils.database import DatabaseUtil
@@ -12,7 +12,7 @@ from ..prompts.sql_judge_prompt import SQL_JUDGE_PROMPT
 from langgraph.graph import StateGraph,START,END
 load_dotenv()
 
-def curate_question(state: AgentSchema) -> AgentSchema:
+def curate_question(state: SQLAgentSchema) -> SQLAgentSchema:
     user_question=state.user_question
     llm=get_llm("low")
     response=llm.invoke(f"Curate the following question: {user_question}")
@@ -20,7 +20,7 @@ def curate_question(state: AgentSchema) -> AgentSchema:
     state.messages+=([HumanMessage(content=response.content)])
     return state
 
-def generate_sql(state: AgentSchema) -> AgentSchema:
+def generate_sql(state: SQLAgentSchema) -> SQLAgentSchema:
     curated_ques=state.curated_ques
     conn_details = {
         "host": os.environ['DB_HOST'],
@@ -41,7 +41,7 @@ def generate_sql(state: AgentSchema) -> AgentSchema:
     state.generated_sql_query=generated_sql_query.strip()
     return state
 
-def is_safe_sql(state: AgentSchema) -> AgentSchema:
+def is_safe_sql(state: SQLAgentSchema) -> SQLAgentSchema:
     sql_query=state.generated_sql_query
     llm=get_llm('medium')
     llm_judge=llm.with_structured_output(JudgeSchema)
@@ -53,13 +53,13 @@ def is_safe_sql(state: AgentSchema) -> AgentSchema:
     state.comments=response['comments']
     return state
 
-def cancelled_sql(state: AgentSchema) -> AgentSchema:
+def cancelled_sql(state: SQLAgentSchema) -> SQLAgentSchema:
     comments=state.comments
     state.final_answer= f"The generated SQL query was deemed unsafe to execute. The reason provided by the judge is: {comments}. Therfore the SQL query will not be executed."
     state.messages+=([AIMessage(content=state.final_answer)])
     return state
 
-def execute_sql(state: AgentSchema) -> AgentSchema:
+def execute_sql(state: SQLAgentSchema) -> SQLAgentSchema:
     sql_query=state.generated_sql_query
     conn_details = {
         "host": os.environ['DB_HOST'],
@@ -73,7 +73,7 @@ def execute_sql(state: AgentSchema) -> AgentSchema:
     state.sql_query_generated_result=result
     return state
 
-def respond_final_answer(state: AgentSchema) -> AgentSchema:
+def respond_final_answer(state: SQLAgentSchema) -> SQLAgentSchema:
     llm=get_llm('low')
     chain = FINAL_ANSWER_PROMPT | llm | StrOutputParser()
 
@@ -86,7 +86,7 @@ def respond_final_answer(state: AgentSchema) -> AgentSchema:
     state.messages+=([AIMessage(content=response)])
     return state
 
-sql_agent_graph=StateGraph(AgentSchema)
+sql_agent_graph=StateGraph(SQLAgentSchema)
 sql_agent_graph.add_node(curate_question,name="curate_question")
 sql_agent_graph.add_node(generate_sql,name="generate_sql")
 sql_agent_graph.add_node(is_safe_sql,name="is_safe_sql")
@@ -94,7 +94,7 @@ sql_agent_graph.add_node(cancelled_sql,name="cancelled_sql")
 sql_agent_graph.add_node(execute_sql,name="execute_sql")
 sql_agent_graph.add_node(respond_final_answer,name="respond_final_answer")
 
-def is_safe_sql_edge(state: AgentSchema) -> str:
+def is_safe_sql_edge(state: SQLAgentSchema) -> str:
     is_safe=state.is_safe
     return is_safe.lower()
 
@@ -114,7 +114,7 @@ sql_agent_graph.add_edge("respond_final_answer",END)
 if __name__=="__main__":
     sql_analyst_agent=sql_agent_graph.compile()
 
-    input_schema: AgentSchema={
+    input_schema: SQLAgentSchema={
         "messages":[],
         "user_question":"What are the different types of payment methods we have in the database",
         "curated_question":"",
