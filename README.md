@@ -1,3 +1,3 @@
 ## SQL Analyst
 
-![SQL Analyst](./sql_analyst_graph.png)
+![SQL Analyst Flow Diagram](./sql_analyst_agent_flow_diagram.png)

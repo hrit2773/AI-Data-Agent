@@ -113,11 +113,6 @@ sql_agent_graph.add_edge("respond_final_answer",END)
 
 if __name__=="__main__":
     sql_analyst_agent=sql_agent_graph.compile()
-    from IPython.display import display,Image
-    img=Image(sql_analyst_agent.get_graph().draw_mermaid_png())
-    with open("sql_analyst_graph.png","wb") as f:
-        f.write(img.data)
-
 
     input_schema: AgentSchema={
         "messages":[],
