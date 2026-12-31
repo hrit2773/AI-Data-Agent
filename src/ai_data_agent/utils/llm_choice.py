@@ -4,21 +4,32 @@ import os
 
 load_dotenv()
 
+
 def get_llm(level: str):
-    models = {
-        "high": "openai/gpt-oss-120b",
-        "medium": "openai/gpt-oss-20b",
-        "low": "openai/gpt-oss-20b"
+    configurations = {
+        "high": {
+            "model": "openai/gpt-oss-120b",
+            "reasoning_effort": "high"
+        },
+        "medium": {
+            "model": "openai/gpt-oss-20b",
+            "reasoning_effort": "medium"
+        },
+        "low": {
+            "model": "openai/gpt-oss-20b",
+            "reasoning_effort": "low"
+        }
     }
 
-    model = models.get(level.lower())
+    config = configurations.get(level.lower())
 
-    if model is None:
+    if config is None:
         raise ValueError("Level must be high, medium, or low")
 
     return ChatGroq(
-        model=model,
+        model=config["model"],
         api_key=os.getenv("GROQ_API_KEY"),
         temperature=0,
-        streaming=True
+        streaming=True,
+        reasoning_effort=config["reasoning_effort"]
     )

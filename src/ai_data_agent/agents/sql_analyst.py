@@ -117,7 +117,7 @@ if __name__=="__main__":
     input_schema: SQLAgentSchema={
         "messages":[],
         "user_question":"What are the different types of payment methods we have in the database",
-        "curated_question":"",
+        "curated_ques":"",
         "schema_info":"",
         "is_safe":"No",
         "generated_sql_query":"",

@@ -63,7 +63,7 @@ class JudgeSchema(BaseModel):
         description="Additional comments or feedback from the judge regarding the SQL query"
     )
 
-class ETLAnalystAgent(BaseModel):
+class ETLAnalystAgentSchema(BaseModel):
     messages: Annotated[list, operator.add] = Field(
         default_factory=list,
         description="Messages to be processed by the ETL analyst agent"
