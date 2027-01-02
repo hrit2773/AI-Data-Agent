@@ -8,3 +8,4 @@ pydantic==2.12.5
 psycopg2-binary==2.9.13
 ipython==9.8.0
 pandas==2.3.3
+boto3==1.45.11
