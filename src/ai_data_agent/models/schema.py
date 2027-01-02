@@ -68,3 +68,19 @@ class ETLAnalystAgentSchema(BaseModel):
         default_factory=list,
         description="Messages to be processed by the ETL analyst agent"
     )
+
+class SupervisorSchema(BaseModel):
+    answer: Literal["sql","etl"] = Field(
+        ...,
+        description="Indicates whether the user's question is related to SQL or ETL operations"
+    )
+    comments: str = Field(
+        ...,
+        description="Additional comments or feedback regarding classification of user's question"
+    )
+
+class DataAgentSchema(BaseModel):
+    messages: Annotated[list, operator.add] = Field(
+        default_factory=list,
+        description="Messages to be processed by the main Data agent"
+    )

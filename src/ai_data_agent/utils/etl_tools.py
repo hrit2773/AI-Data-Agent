@@ -31,7 +31,7 @@ class ETLTools:
             file_name=os.path.join(output_folder,f"extracted_data_{random_uuid}.{format}")
             os.makedirs(output_folder,exist_ok=True)
 
-            df=pd.json_normalize(data["results"])
+            df=pd.json_normalize(data["products"])
             if format=="csv":
                 df.to_csv(file_name,index=False)
             elif format=="json":
@@ -85,7 +85,7 @@ class ETLTools:
         except Exception as e:
             return f"Failed to execute the code. {e}"
 
-    def clean_generated_code(code: str) -> str:
+    def clean_generated_code(self,code: str) -> str:
         code = code.strip()
         code = re.sub(r"^```(?:python|py)?\s*", "", code, flags=re.IGNORECASE)
         code = re.sub(r"\s*```$", "", code)

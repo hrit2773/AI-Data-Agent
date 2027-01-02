@@ -1,10 +1,10 @@
-import os
 from dotenv import load_dotenv
 from ..prompts.etl_analyst_prompt import ETL_PROMPT
+from ..prompts.etl_react_agent_prompt import ETL_AGENT_PROMPT
 from ..models.schema import ETLAnalystAgentSchema
 from ..utils.llm_choice import get_llm
 from langchain.tools import tool
-from langchain.messages import HumanMessage,AIMessage,ToolMessage
+from langchain_core.messages import HumanMessage,AIMessage,ToolMessage
 from ..utils.etl_tools import ETLTools
 from langchain_core.output_parsers import StrOutputParser
 from langgraph.graph import StateGraph,START,END
@@ -61,3 +61,58 @@ tools=[extract_load_tool,transform_load_tool]
 
 llm=get_llm("high")
 llm_bind=llm.bind_tools(tools)
+
+def llm_node(state: ETLAnalystAgentSchema):
+    messages=state.messages
+    chain= ETL_AGENT_PROMPT | llm_bind
+    final_answer=chain.invoke({
+        "messages":messages
+    })
+    state.messages=messages+[final_answer]
+    return state
+
+def tool_node(state: ETLAnalystAgentSchema):
+    tool_calls = state.messages[-1].tool_calls
+    tools_by_name={tool.name:tool for tool in tools}
+    tools_results=[]
+    for tool_call in tool_calls:
+        tool=tools_by_name[tool_call['name']]
+        observation=tool.invoke(tool_call['args'])
+        tools_results.append(ToolMessage(content=observation, tool_call_id=tool_call['id']))
+    state.messages+=tools_results
+    return state
+
+etl_agent_graph=StateGraph(ETLAnalystAgentSchema)
+etl_agent_graph.add_node("llm_node",llm_node)
+etl_agent_graph.add_node("tool_node",tool_node)
+
+etl_agent_graph.add_edge(START,"llm_node")
+def is_tool_call(state: ETLAnalystAgentSchema):
+    tool_calls = state.messages[-1].tool_calls
+    if tool_calls:
+        return "tool_node"
+    else:
+        return "end"
+etl_agent_graph.add_conditional_edges("llm_node",is_tool_call,{
+    "tool_node":"tool_node",
+    "end":END
+})
+etl_agent_graph.add_edge("tool_node","llm_node")
+
+if __name__=="__main__":
+    etl_agent=etl_agent_graph.compile()
+    response = etl_agent.invoke({
+        "messages": [
+            HumanMessage(content=r"""
+            Read the CSV file at:
+            C:\Users\Tapan Kumar\Documents\AI Data Agent\src\ai_data_agent\data\extract\extracted_data_f4aab317-c4d5-4ff1-8237-bf8673dbee69.csv
+
+            Filter products with rating >= 4 and create a discounted_price
+            column using price and discountPercentage.
+
+            Save the transformed CSV in:
+            C:\Users\Tapan Kumar\Documents\AI Data Agent\src\ai_data_agent\data\transform
+            """)
+        ]
+    })
+    print(response)
